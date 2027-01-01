@@ -1,6 +1,6 @@
 # Waste Collection Schedule Card by Lutarym
 
-![Vorschau der Karte mit einer und mit zwei fälligen Tonnen](docs/preview.png)
+![Vorschau der Karte in verschiedenen Größen, mit einer und mit zwei fälligen Tonnen](docs/preview.png)
 
 Lovelace-Karte für die Integration **Waste Collection Schedule**. Sie zeigt groß, welche Tonne an welchem Tag rausmuss:
 
@@ -8,7 +8,7 @@ Lovelace-Karte für die Integration **Waste Collection Schedule**. Sie zeigt gro
 - Sind mehrere Tonnen am selben Tag fällig, bekommt jede ein eigenes Farbfeld, und oben steht die Anzahl.
 - Spätere Termine stehen klein darunter.
 
-**Version: 2.9.0**
+**Version: 2.10.0**
 
 ## Installation über HACS
 
@@ -19,6 +19,12 @@ Lovelace-Karte für die Integration **Waste Collection Schedule**. Sie zeigt gro
 ## Konfiguration über den Editor
 
 Die Karte lässt sich im Dashboard über den visuellen Editor einrichten. Tonnen können dort hinzugefügt, entfernt und bearbeitet werden.
+
+## Größe und breite Ansicht
+
+- **Abschnitte-Ansicht:** Höhe und Breite im Karten-Editor unter „Layout“ einstellen. Der Inhalt skaliert mit.
+- **Andere Ansichten:** Die Höhe richtet sich nach dem Inhalt oder nach der Option `height`.
+- Breite Karten zeigen die späteren Termine rechts neben der fälligen Tonne. Schmale, hohe Karten zeigen den Text über der Tonne. In sehr kleinen Karten entfallen die späteren Termine, eine Tonne für morgen bleibt aber sichtbar.
 
 ## Demo-Modus
 
@@ -58,6 +64,7 @@ bins:
 | `show_dates` | nein | true | Zeigt das Abholdatum unter jeder Tonne |
 | `show_badges` | nein | true | Zeigt „Heute“ und „Morgen“ bei anstehenden Terminen |
 | `put_out` | nein | vorabend | Hinweis zum Rausstellen: „vorabend“ (Heute Abend rausstellen) oder „morgens“ (Morgen früh rausstellen) |
+| `height` | nein | automatisch | Feste Höhe in Pixel. In der Abschnitte-Ansicht zählt die dort eingestellte Größe |
 | `animate` | nein | true | Schaltet die Animationen ein oder aus |
 | `demo` | nein | false | Zeigt Beispieldaten statt echter Sensoren |
 | `bins` | ja, außer im Demo-Modus | | Liste der Tonnen |
@@ -69,6 +76,7 @@ bins:
 
 | Version | Änderungen |
 |---|---|
+| 2.10.0 | Die Höhe ist frei einstellbar und der Inhalt skaliert mit, breite Ansicht, neue Option `height` |
 | 2.9.0 | Der Sensor darf statt des Datums auch die Tage bis zur Abholung liefern |
 | 2.8.0 | „Glaskarte“ und „Mann mit Tonnen“ entfernt. Die Optionen `style` und `title` entfallen und werden ignoriert, wenn sie noch eingetragen sind |
 | 2.7.0 | Neue Darstellung „Große Tonne“ als Standard, auch für mehrere Tonnen am selben Tag, neue Option `put_out` |
