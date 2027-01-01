@@ -94,3 +94,7 @@ bins:
 ## Hinweis
 
 Die Karte liest das Datum aus dem Zustand des Sensors im Format `TT.MM.JJJJ`. Ohne erkennbares Datum wird „kein Termin“ angezeigt.
+
+## Lizenz
+
+GNU General Public License v3.0 (GPL-3.0), siehe [LICENSE](LICENSE).
