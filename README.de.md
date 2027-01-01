@@ -10,7 +10,7 @@ Lovelace-Karte für die Integration **Waste Collection Schedule**. Sie zeigt gro
 - Sind mehrere Tonnen am selben Tag fällig, bekommt jede ein eigenes Farbfeld, und oben steht die Anzahl.
 - Spätere Termine stehen klein darunter.
 
-**Version: 2.10.1**
+**Version: 2.11.0**
 
 ## Installation über HACS
 

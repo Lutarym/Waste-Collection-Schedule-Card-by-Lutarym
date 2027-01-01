@@ -6,6 +6,8 @@
  * Sind mehrere Tonnen am selben Tag fällig, bekommt jede ein eigenes Farbfeld.
  * Spätere Termine stehen klein darunter.
  *
+ * Version 2.11.0: Karte und Editor auf Deutsch, Englisch, Französisch
+ * und Japanisch.
  * Version 2.10.1: Auf sehr flachen Karten bleibt die Tonne für morgen sichtbar.
  * Version 2.10.0: Die Höhe ist frei einstellbar, der Inhalt skaliert mit. Breite Ansicht, neue Option height.
  * Version 2.9.0: Der Sensor darf statt des Datums auch die Tage bis zur Abholung liefern.
@@ -36,7 +38,7 @@
 
 const CARD_TAG = "lutarym-waste-collection-card";
 const EDITOR_TAG = "lutarym-waste-collection-card-editor";
-const CARD_VERSION = "2.10.1";
+const CARD_VERSION = "2.11.0";
 
 // ---------- Sprachen ----------
 // Die deutschen Texte stehen im Code und sind zugleich die Schlüssel in TEXTS.

@@ -10,7 +10,7 @@ Carte Lovelace pour l’intégration **Waste Collection Schedule**. Elle affiche
 - Si plusieurs bacs sont prévus le même jour, chacun a sa propre zone de couleur et leur nombre est indiqué en haut.
 - Les dates suivantes figurent en petit en dessous.
 
-**Version: 2.10.1**
+**Version: 2.11.0**
 
 ## Installation avec HACS
 

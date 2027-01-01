@@ -10,7 +10,7 @@ Lovelace card for the **Waste Collection Schedule** integration. It shows in lar
 - If several bins are due on the same day, each gets its own colour area, and the number is shown at the top.
 - Later dates are shown in small type below.
 
-**Version: 2.10.1**
+**Version: 2.11.0**
 
 ## Installation via HACS
 
