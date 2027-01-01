@@ -14,5 +14,3 @@ jobs:
         uses: "hacs/action@main"
         with:
           category: "plugin"
-          # Noch offen im Repo, nach dem Ergaenzen hier entfernen.
-          ignore: "description topics"
