@@ -38,6 +38,63 @@ const CARD_TAG = "lutarym-waste-collection-card";
 const EDITOR_TAG = "lutarym-waste-collection-card-editor";
 const CARD_VERSION = "2.10.1";
 
+// ---------- Sprachen ----------
+// Die deutschen Texte stehen im Code und sind zugleich die Schlüssel in TEXTS.
+// Reihenfolge der Übersetzungen: Englisch, Französisch, Japanisch.
+// Maßgeblich ist die Sprache in Home Assistant, für alle übrigen gilt Englisch.
+const TEXT_LANGS = ['en', 'fr', 'ja'];
+const TEXTS = {
+  'Am Abend vor der Abholung': ['The evening before collection', 'La veille au soir de la collecte', '収集日の前の晩'],
+  'Am Morgen der Abholung': ['On the morning of collection', 'Le matin de la collecte', '収集日の朝'],
+  'Restmüll': ['Residual waste', 'Ordures ménagères', '可燃ごみ'],
+  'Papier': ['Paper', 'Papier', '古紙'],
+  'Gelbe Tonne': ['Recycling', 'Recyclage', 'プラスチック'],
+  'Biotonne': ['Organic waste', 'Biodéchets', '生ごみ'],
+  'Jetzt rausstellen': ['Put out now', 'À sortir maintenant', '今すぐ出す'],
+  'Wird heute abgeholt': ['Collected today', 'Collecte aujourd’hui', '今日収集'],
+  'Morgen früh rausstellen': ['Out tomorrow', 'Sortir demain', '明日の朝に出す'],
+  'Heute Abend rausstellen': ['Put out tonight', 'À sortir ce soir', '今夜出す'],
+  'in {n} Tagen': ['in {n} days', 'dans {n} jours', '{n}日後'],
+  ' (Demo)': [' (demo)', ' (démo)', ' (デモ)'],
+  'Kein Termin': ['No date', 'Aucune date', '予定なし'],
+  'kein Termin': ['no date', 'aucune date', '予定なし'],
+  'Heute': ['Today', 'Aujourd’hui', '今日'],
+  'Morgen': ['Tomorrow', 'Demain', '明日'],
+  'morgen': ['tomorrow', 'demain', '明日'],
+  '{n} Tonnen': ['{n} bins', '{n} bacs', '{n}種類'],
+  'Tonnen': ['Bins', 'Bacs', 'ごみ箱'],
+  'Keine Konfiguration erhalten.': ['No configuration received.', 'Aucune configuration reçue.', '設定がありません。'],
+  'Bitte mindestens eine Tonne unter \'bins\' angeben oder den Demo-Modus aktivieren.': ['Please enter at least one bin under \'bins\' or turn on demo mode.', 'Indiquez au moins un bac sous \'bins\' ou activez le mode démo.', '「bins」にごみ箱を1つ以上指定するか、デモモードを有効にしてください。'],
+  'Jede Tonne braucht eine \'entity\'.': ['Every bin needs an \'entity\'.', 'Chaque bac nécessite une \'entity\'.', '各ごみ箱に「entity」が必要です。'],
+  'Tonne {n}': ['Bin {n}', 'Bac {n}', 'ごみ箱 {n}'],
+  'Tonne rausstellen': ['Put the bin out', 'Sortir le bac', 'ごみを出すタイミング'],
+  'Datum anzeigen': ['Show date', 'Afficher la date', '日付を表示'],
+  'Heute und Morgen Hinweis anzeigen': ['Show today and tomorrow hint', 'Afficher l’indication aujourd’hui et demain', '今日・明日の案内を表示'],
+  'Animation aktivieren': ['Enable animation', 'Activer l’animation', 'アニメーションを有効にする'],
+  'Demo-Modus (Beispieldaten, ohne Sensoren)': ['Demo mode (sample data, no sensors)', 'Mode démo (données d’exemple, sans capteurs)', 'デモモード(サンプルデータ、センサー不要)'],
+  'Feste Höhe in Pixel (leer = automatisch, in Abschnitten zählt die gezogene Größe)': ['Fixed height in pixels (empty = automatic, in sections the dragged size applies)', 'Hauteur fixe en pixels (vide = automatique, dans les sections la taille ajustée compte)', '固定の高さ(ピクセル、空 = 自動、セクションではドラッグしたサイズが優先)'],
+  'Sensor': ['Sensor', 'Capteur', 'センサー'],
+  'Anzeigename': ['Display name', 'Nom affiché', '表示名'],
+  'Farbe (Hex, z. B. #2f6fbf)': ['Colour (hex, e.g. #2f6fbf)', 'Couleur (hex, p. ex. #2f6fbf)', '色(16進、例: #2f6fbf)'],
+  'Tonne hinzufügen': ['Add bin', 'Ajouter un bac', 'ごみ箱を追加'],
+  'Version': ['Version', 'Version', 'バージョン'],
+  'Entfernen': ['Remove', 'Supprimer', '削除'],
+  'Zeigt groß, welche Tonne an welchem Tag rausmuss.': ['Shows in large type which bin has to go out on which day.', 'Affiche en grand quel bac sortir et quel jour.', 'どのごみをどの日に出すかを大きく表示します。'],
+};
+let uiHass = null;
+function uiLang() {
+  const hass = uiHass || document.querySelector('home-assistant')?.hass;
+  const raw = hass?.locale?.language || hass?.language || navigator.language || 'en';
+  const short = String(raw).slice(0, 2).toLowerCase();
+  return short === 'de' || TEXT_LANGS.includes(short) ? short : 'en';
+}
+function T(text, vars) {
+  const i = TEXT_LANGS.indexOf(uiLang());
+  let out = (i >= 0 && TEXTS[text]?.[i]) || text;
+  for (const key in vars) out = out.split(`{${key}}`).join(vars[key]);
+  return out;
+}
+
 const DATE_PATTERN = /(\d{1,2})\.(\d{1,2})\.(\d{4})/;
 
 // Tage ab heute für die Beispieldaten im Demo-Modus, pro Tonne in dieser Reihenfolge.
@@ -45,8 +102,8 @@ const DEMO_OFFSETS = [0, 1, 5, 12];
 
 // Wann die Tonne rausgestellt wird, für die Hinweise auf der Karte.
 const PUT_OUT = [
-  { value: "vorabend", label: "Am Abend vor der Abholung" },
-  { value: "morgens", label: "Am Morgen der Abholung" },
+  { value: "vorabend", get label() { return T('Am Abend vor der Abholung'); } },
+  { value: "morgens", get label() { return T('Am Morgen der Abholung'); } },
 ];
 
 const DEFAULT_BINS = [
@@ -74,11 +131,13 @@ function parseCollectionDate(state) {
   if (match) return new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1]));
   match = text.match(/(\d{4})-(\d{2})-(\d{2})/);
   if (match) return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  match = text.match(/^(-?\d+)(?:[.,]0+)?$/) || text.match(/(-?\d+)\s*(?:tag|day)/);
+  match = text.match(/(\d{4})年(\d{1,2})月(\d{1,2})日/);
+  if (match) return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  match = text.match(/^(-?\d+)(?:[.,]0+)?$/) || text.match(/(-?\d+)\s*(?:tag|day|jour|日)/);
   if (match) return dateInDays(Number(match[1]));
-  if (/übermorgen/.test(text)) return dateInDays(2);
-  if (/morgen|tomorrow/.test(text)) return dateInDays(1);
-  if (/heute|today/.test(text)) return dateInDays(0);
+  if (/übermorgen|après-demain|明後日/.test(text)) return dateInDays(2);
+  if (/morgen|tomorrow|demain|明日/.test(text)) return dateInDays(1);
+  if (/heute|today|aujourd|今日|本日/.test(text)) return dateInDays(0);
   return null;
 }
 
@@ -152,9 +211,9 @@ const BIN_ICONS = {
 
 function binIcon(name) {
   const n = String(name).toLowerCase();
-  if (/papier|pappe|karton|zeitung|paper/.test(n)) return BIN_ICONS.papier;
-  if (/bio|grün|garten|laub|kompost/.test(n)) return BIN_ICONS.blatt;
-  if (/gelb|plast|verpack|wertstoff|lvp|glas/.test(n)) return BIN_ICONS.flasche;
+  if (/papier|pappe|karton|zeitung|paper|cardboard|carton|journa|紙|段ボール|新聞|雑誌/.test(n)) return BIN_ICONS.papier;
+  if (/bio|grün|garten|laub|kompost|compost|organic|garden|food|végét|vert|jardin|aliment|生ごみ|生ゴミ|落ち葉/.test(n)) return BIN_ICONS.blatt;
+  if (/gelb|plast|verpack|wertstoff|lvp|glas|recycl|packag|bottle|emballage|verre|bouteille|プラ|ペット|びん|瓶|缶|資源/.test(n)) return BIN_ICONS.flasche;
   return BIN_ICONS.sack;
 }
 
@@ -196,9 +255,9 @@ function bigBinSvg(name, color, id) {
 // Hinweis, was mit einer Tonne zu tun ist, abhängig von den Tagen bis zur Abholung.
 function putOutHint(days, putOut) {
   const morning = putOut === "morgens";
-  if (days === 0) return morning ? "Jetzt rausstellen" : "Wird heute abgeholt";
-  if (days === 1) return morning ? "Morgen früh rausstellen" : "Heute Abend rausstellen";
-  return `in ${days} Tagen`;
+  if (days === 0) return morning ? T('Jetzt rausstellen') : T('Wird heute abgeholt');
+  if (days === 1) return morning ? T('Morgen früh rausstellen') : T('Heute Abend rausstellen');
+  return T("in {n} Tagen", { n: days });
 }
 
 // Inhalt der Karte: die Tonnen des nächsten Abholtags groß, alle späteren klein darunter.
@@ -207,19 +266,19 @@ function buildBigBin(infos, cfg) {
   const dated = infos.filter((b) => b.days !== null && b.days >= 0).sort((a, b) => a.days - b.days);
   const due = dated.length > 0 ? dated.filter((b) => b.days === dated[0].days) : [];
   const rest = [...dated.slice(due.length), ...infos.filter((b) => !dated.includes(b))];
-  const demoTag = cfg.demo ? " (Demo)" : "";
+  const demoTag = cfg.demo ? T(' (Demo)') : "";
   let main;
 
   if (due.length === 0) {
-    main = `<div class="gt-head"><div><div class="gt-day">Kein Termin</div></div></div>`;
+    main = `<div class="gt-head"><div><div class="gt-day">${T('Kein Termin')}</div></div></div>`;
   } else {
     const { days, date } = due[0];
     const long = { day: "numeric", month: "long" };
-    const weekday = date.toLocaleDateString("de-DE", { weekday: "long" });
+    const weekday = date.toLocaleDateString(uiLang(), { weekday: "long" });
     const near = cfg.show_badges && days <= 1;
-    const headline = near ? (days === 0 ? "Heute" : "Morgen") : weekday;
-    const dayMonth = date.toLocaleDateString("de-DE", long);
-    const dateLine = (cfg.show_dates ? (near ? `${weekday}, ${dayMonth}` : dayMonth) : "") + demoTag;
+    const headline = near ? (days === 0 ? T('Heute') : T('Morgen')) : weekday;
+    const dayMonth = date.toLocaleDateString(uiLang(), long);
+    const dateLine = (cfg.show_dates ? (near ? date.toLocaleDateString(uiLang(), { weekday: "long", ...long }) : dayMonth) : "") + demoTag;
     const hint = cfg.show_badges || days > 1 ? `<div class="gt-hint">${putOutHint(days, cfg.put_out)}</div>` : "";
     const dayClass = headline.length > 7 ? "gt-day long" : "gt-day";
 
@@ -249,7 +308,7 @@ function buildBigBin(infos, cfg) {
             <div class="gt-date">${e(dateLine)}</div>
           </div>
           <div class="gt-side">
-            <div class="gt-count">${due.length} Tonnen</div>
+            <div class="gt-count">${T("{n} Tonnen", { n: due.length })}</div>
             ${hint}
           </div>
         </div>
@@ -260,11 +319,13 @@ function buildBigBin(infos, cfg) {
   const later = rest.map((b, i) => {
     const known = b.days !== null && b.days >= 0;
     const date = known
-      ? `${b.weekday} ${b.date.toLocaleDateString("de-DE", { day: "numeric", month: "short" })}`
-      : "kein Termin";
+      ? uiLang() === "de"
+        ? `${b.weekday} ${b.date.toLocaleDateString("de", { day: "numeric", month: "short" })}`
+        : b.date.toLocaleDateString(uiLang(), { weekday: "short", day: "numeric", month: "short" })
+      : T('kein Termin');
     // Eine Tonne für morgen muss auch dann auffallen, wenn heute schon eine andere abgeholt wird.
     const soon = known && b.days === 1;
-    const note = !known ? "" : soon && !cfg.show_badges ? "morgen" : putOutHint(b.days, cfg.put_out);
+    const note = !known ? "" : soon && !cfg.show_badges ? T('morgen') : putOutHint(b.days, cfg.put_out);
     return `
       <div class="gt-item${soon ? " soon" : ""}">
         <div class="gt-mini">${bigBinSvg(b.name, b.color, `gl${i}`)}</div>
@@ -320,18 +381,18 @@ class LutarymWasteCollectionCard extends HTMLElement {
 
   setConfig(config) {
     if (!config) {
-      throw new Error("Keine Konfiguration erhalten.");
+      throw new Error(T('Keine Konfiguration erhalten.'));
     }
     const demo = Boolean(config.demo);
     const bins = Array.isArray(config.bins) ? config.bins : [];
 
     if (!demo) {
       if (bins.length === 0) {
-        throw new Error("Bitte mindestens eine Tonne unter 'bins' angeben oder den Demo-Modus aktivieren.");
+        throw new Error(T('Bitte mindestens eine Tonne unter \'bins\' angeben oder den Demo-Modus aktivieren.'));
       }
       for (const bin of bins) {
         if (!bin.entity) {
-          throw new Error("Jede Tonne braucht eine 'entity'.");
+          throw new Error(T('Jede Tonne braucht eine \'entity\'.'));
         }
       }
     }
@@ -340,7 +401,7 @@ class LutarymWasteCollectionCard extends HTMLElement {
       ...DEFAULT_CONFIG,
       ...config,
       demo,
-      bins: bins.length > 0 ? bins : demo ? DEFAULT_BINS : [],
+      bins: bins.length > 0 ? bins : demo ? DEFAULT_BINS.map((bin) => ({ ...bin, demoName: bin.name })) : [],
     };
     this._signature = null;
     this._render();
@@ -348,6 +409,7 @@ class LutarymWasteCollectionCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    uiHass = hass;
     if (!this._config) return;
     // Nur neu zeichnen, wenn sich Termine oder der Tag geändert haben.
     const states = this._config.bins
@@ -356,7 +418,7 @@ class LutarymWasteCollectionCard extends HTMLElement {
         return stateObj ? `${stateObj.state}/${(stateObj.attributes || {}).date}` : "missing";
       })
       .join("|");
-    const signature = `${states}|${this._config.demo}|${new Date().toDateString()}`;
+    const signature = `${uiLang()}|${states}|${this._config.demo}|${new Date().toDateString()}`;
     if (signature === this._signature) return;
     this._signature = signature;
     this._render();
@@ -505,11 +567,12 @@ class LutarymWasteCollectionCard extends HTMLElement {
     const infos = cfg.bins.map((bin, index) => {
       const stateObj = this._hass ? this._hass.states[bin.entity] : undefined;
       const name =
+        (bin.demoName && T(bin.demoName)) ||
         bin.name ||
         (stateObj && typeof stateObj.attributes.next_types === "string" && stateObj.attributes.next_types) ||
         (stateObj && stateObj.attributes.friendly_name) ||
         bin.entity ||
-        `Tonne ${index + 1}`;
+        T("Tonne {n}", { n: index + 1 });
       const color = bin.color || "#888888";
 
       let date = null;
@@ -523,7 +586,7 @@ class LutarymWasteCollectionCard extends HTMLElement {
         days = date ? daysUntil(date) : null;
       }
 
-      const weekday = date ? date.toLocaleDateString("de-DE", { weekday: "short" }).replace(".", "") : "";
+      const weekday = date ? date.toLocaleDateString(uiLang(), { weekday: "short" }).replace(".", "") : "";
       return { name, color, days, weekday, date };
     });
 
@@ -705,6 +768,7 @@ class LutarymWasteCollectionCardEditor extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    uiHass = hass;
     this.shadowRoot.querySelectorAll("ha-form").forEach((form) => {
       form.hass = hass;
     });
@@ -712,15 +776,15 @@ class LutarymWasteCollectionCardEditor extends HTMLElement {
 
   _label(schemaItem) {
     const labels = {
-      put_out: "Tonne rausstellen",
-      show_dates: "Datum anzeigen",
-      show_badges: "Heute und Morgen Hinweis anzeigen",
-      animate: "Animation aktivieren",
-      demo: "Demo-Modus (Beispieldaten, ohne Sensoren)",
-      height: "Feste Höhe in Pixel (leer = automatisch, in Abschnitten zählt die gezogene Größe)",
-      entity: "Sensor",
-      name: "Anzeigename",
-      color: "Farbe (Hex, z. B. #2f6fbf)",
+      put_out: T('Tonne rausstellen'),
+      show_dates: T('Datum anzeigen'),
+      show_badges: T('Heute und Morgen Hinweis anzeigen'),
+      animate: T('Animation aktivieren'),
+      demo: T('Demo-Modus (Beispieldaten, ohne Sensoren)'),
+      height: T('Feste Höhe in Pixel (leer = automatisch, in Abschnitten zählt die gezogene Größe)'),
+      entity: T('Sensor'),
+      name: T('Anzeigename'),
+      color: T('Farbe (Hex, z. B. #2f6fbf)'),
     };
     return labels[schemaItem.name] || schemaItem.name;
   }
@@ -793,11 +857,11 @@ class LutarymWasteCollectionCardEditor extends HTMLElement {
       </style>
       <div class="section" id="top"></div>
       <div class="section">
-        <strong>Tonnen</strong>
+        <strong>${T('Tonnen')}</strong>
         <div id="bins"></div>
-        <button id="add">Tonne hinzufügen</button>
+        <button id="add">${T('Tonne hinzufügen')}</button>
       </div>
-      <div class="version">Version ${CARD_VERSION}</div>
+      <div class="version">${T('Version')} ${CARD_VERSION}</div>
     `;
 
     const top = this.shadowRoot.getElementById("top");
@@ -819,8 +883,8 @@ class LutarymWasteCollectionCardEditor extends HTMLElement {
       block.className = "bin-block";
       block.innerHTML = `
         <div class="bin-head">
-          <span>Tonne ${index + 1}</span>
-          <button class="remove" data-index="${index}">Entfernen</button>
+          <span>${T("Tonne {n}", { n: index + 1 })}</span>
+          <button class="remove" data-index="${index}">${T('Entfernen')}</button>
         </div>`;
 
       const form = document.createElement("ha-form");
@@ -865,7 +929,7 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: CARD_TAG,
   name: "Waste Collection Schedule Card by Lutarym",
-  description: "Zeigt groß, welche Tonne an welchem Tag rausmuss.",
+  get description() { return T('Zeigt groß, welche Tonne an welchem Tag rausmuss.'); },
   preview: false,
 });
 
