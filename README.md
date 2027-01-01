@@ -8,7 +8,7 @@ Lovelace-Karte für die Integration **Waste Collection Schedule**. Sie zeigt gro
 - Sind mehrere Tonnen am selben Tag fällig, bekommt jede ein eigenes Farbfeld, und oben steht die Anzahl.
 - Spätere Termine stehen klein darunter.
 
-**Version: 2.8.0**
+**Version: 2.9.0**
 
 ## Installation über HACS
 
@@ -62,13 +62,14 @@ bins:
 | `demo` | nein | false | Zeigt Beispieldaten statt echter Sensoren |
 | `bins` | ja, außer im Demo-Modus | | Liste der Tonnen |
 | `bins[].entity` | ja, außer im Demo-Modus | | Sensor der Integration |
-| `bins[].name` | nein | Name des Sensors | Anzeigename der Tonne |
+| `bins[].name` | nein | Abfallart oder Name des Sensors | Anzeigename der Tonne |
 | `bins[].color` | nein | #888888 | Farbe der Tonne als Hex-Wert |
 
 ## Versionen
 
 | Version | Änderungen |
 |---|---|
+| 2.9.0 | Der Sensor darf statt des Datums auch die Tage bis zur Abholung liefern |
 | 2.8.0 | „Glaskarte“ und „Mann mit Tonnen“ entfernt. Die Optionen `style` und `title` entfallen und werden ignoriert, wenn sie noch eingetragen sind |
 | 2.7.0 | Neue Darstellung „Große Tonne“ als Standard, auch für mehrere Tonnen am selben Tag, neue Option `put_out` |
 | 2.6.1 | Comic-Szene ohne Sprechblasen, die Farbe der Tonne zeigt die Abholung |
@@ -97,7 +98,13 @@ bins:
 
 ## Hinweis
 
-Die Karte liest das Datum aus dem Zustand des Sensors im Format `TT.MM.JJJJ`. Ohne erkennbares Datum wird „kein Termin“ angezeigt.
+Die Karte liest den Abholtag aus dem Attribut `date` des Sensors. Fehlt es, liest sie den Zustand und versteht dort:
+
+- die Tage bis zur Abholung, zum Beispiel `0`, `1`, `5 Tage` oder `in 5 Tagen`
+- `heute`, `morgen` und `übermorgen`
+- ein Datum im Format `TT.MM.JJJJ` oder `JJJJ-MM-TT`
+
+Bei allen anderen Werten wird „kein Termin“ angezeigt.
 
 ## Lizenz
 
