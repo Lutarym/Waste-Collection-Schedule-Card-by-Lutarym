@@ -80,6 +80,13 @@ function parseCollectionDate(state) {
   return null;
 }
 
+// Das Attribut "date" der Integration ist ein festes Datum und bleibt auch kurz nach Mitternacht richtig.
+// Fehlt es, zählt der Zustand des Sensors.
+function collectionDateOf(stateObj) {
+  const attr = stateObj.attributes && stateObj.attributes.date;
+  return (/^\d{4}-\d{2}-\d{2}/.test(String(attr)) && parseCollectionDate(attr)) || parseCollectionDate(stateObj.state);
+}
+
 function daysUntil(date) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -316,7 +323,7 @@ class LutarymWasteCollectionCard extends HTMLElement {
     const states = this._config.bins
       .map((bin) => {
         const stateObj = hass.states[bin.entity];
-        return stateObj ? stateObj.state : "missing";
+        return stateObj ? `${stateObj.state}/${(stateObj.attributes || {}).date}` : "missing";
       })
       .join("|");
     const signature = `${states}|${this._config.demo}|${new Date().toDateString()}`;
@@ -358,6 +365,7 @@ class LutarymWasteCollectionCard extends HTMLElement {
       const stateObj = this._hass ? this._hass.states[bin.entity] : undefined;
       const name =
         bin.name ||
+        (stateObj && typeof stateObj.attributes.next_types === "string" && stateObj.attributes.next_types) ||
         (stateObj && stateObj.attributes.friendly_name) ||
         bin.entity ||
         `Tonne ${index + 1}`;
@@ -370,7 +378,7 @@ class LutarymWasteCollectionCard extends HTMLElement {
         date = dateInDays(offset);
         days = offset;
       } else if (stateObj) {
-        date = parseCollectionDate(stateObj.state);
+        date = collectionDateOf(stateObj);
         days = date ? daysUntil(date) : null;
       }
 

@@ -62,7 +62,7 @@ bins:
 | `demo` | nein | false | Zeigt Beispieldaten statt echter Sensoren |
 | `bins` | ja, außer im Demo-Modus | | Liste der Tonnen |
 | `bins[].entity` | ja, außer im Demo-Modus | | Sensor der Integration |
-| `bins[].name` | nein | Name des Sensors | Anzeigename der Tonne |
+| `bins[].name` | nein | Abfallart oder Name des Sensors | Anzeigename der Tonne |
 | `bins[].color` | nein | #888888 | Farbe der Tonne als Hex-Wert |
 
 ## Versionen
@@ -98,7 +98,7 @@ bins:
 
 ## Hinweis
 
-Die Karte liest den Abholtag aus dem Zustand des Sensors. Sie versteht:
+Die Karte liest den Abholtag aus dem Attribut `date` des Sensors. Fehlt es, liest sie den Zustand und versteht dort:
 
 - die Tage bis zur Abholung, zum Beispiel `0`, `1`, `5 Tage` oder `in 5 Tagen`
 - `heute`, `morgen` und `übermorgen`
