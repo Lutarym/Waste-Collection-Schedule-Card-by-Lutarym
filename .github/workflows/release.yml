@@ -79,6 +79,9 @@ jobs:
           echo "Warte $RUHEZEIT Sekunden auf weitere Uploads."
           sleep "$RUHEZEIT"
           ist_aktuell || ende "Inzwischen wurde weiter hochgeladen, die nächste Prüfung entscheidet."
+          if [ "$ANZAHL" = 1 ] && [ -n "$(git ls-remote origin "refs/tags/v$V" "refs/tags/$V")" ]; then
+            ende "Version $V wurde inzwischen von Hand veröffentlicht."
+          fi
           [ "$ANZAHL" = 1 ] || fehler "Die Versionsnummern stimmen nicht überein, siehe Liste oben. Es wurde kein Release angelegt."
 
           # Text: Abschnitte dieser Version aus dem CHANGELOG, sonst die Commits seit dem letzten Release
