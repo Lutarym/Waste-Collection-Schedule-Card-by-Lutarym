@@ -6,6 +6,7 @@
  * Sind mehrere Tonnen am selben Tag fällig, bekommt jede ein eigenes Farbfeld.
  * Spätere Termine stehen klein darunter.
  *
+ * Version 2.10.0: Die Höhe ist frei einstellbar, der Inhalt skaliert mit. Breite Ansicht, neue Option height.
  * Version 2.9.0: Der Sensor darf statt des Datums auch die Tage bis zur Abholung liefern.
  * Version 2.8.0: Darstellungen "Glaskarte" und "Mann mit Tonnen" entfernt, Optionen style und title entfallen.
  * Version 2.7.0: Neue Darstellung "Große Tonne" als Standard, Option put_out (Vorabend oder morgens).
@@ -34,7 +35,7 @@
 
 const CARD_TAG = "lutarym-waste-collection-card";
 const EDITOR_TAG = "lutarym-waste-collection-card-editor";
-const CARD_VERSION = "2.9.0";
+const CARD_VERSION = "2.10.0";
 
 const DATE_PATTERN = /(\d{1,2})\.(\d{1,2})\.(\d{4})/;
 
@@ -264,21 +265,47 @@ function buildBigBin(infos, cfg) {
     const soon = known && b.days === 1;
     const note = !known ? "" : soon && !cfg.show_badges ? "morgen" : putOutHint(b.days, cfg.put_out);
     return `
-      <div class="gt-item">
+      <div class="gt-item${soon ? " soon" : ""}">
         <div class="gt-mini">${bigBinSvg(b.name, b.color, `gl${i}`)}</div>
         <div>
           <div class="gt-iname">${e(b.name)}</div>
-          ${cfg.show_dates || !known ? `<div>${e(date)}</div>` : ""}
+          ${cfg.show_dates || !known ? `<div class="gt-idate">${e(date)}</div>` : ""}
           ${note ? `<div class="${soon ? "gt-soon" : "gt-note"}">${note}</div>` : ""}
         </div>
       </div>`;
   });
 
-  return `
-    <div class="gt${cfg.animate && due.length > 0 && due[0].days <= 1 ? " move" : ""}"><div class="gt-in">
-      ${main}
-      ${later.length > 0 ? `<div class="gt-later">${later.join("")}</div>` : ""}
+  const kind = due.length === 0 ? "empty" : due.length === 1 ? "single" : "multi";
+  const perRow = due.length > 4 ? Math.ceil(due.length / 2) : due.length;
+  const hasSoon = rest.some((b) => b.days === 1);
+  const html = `
+    <div class="gt ${kind}${cfg.animate && due.length > 0 && due[0].days <= 1 ? " move" : ""}"><div class="gt-in">
+      <div class="gt-main">${main}</div>
+      ${later.length > 0 ? `<div class="gt-later${hasSoon ? " has-soon" : ""}">${later.join("")}</div>` : ""}
     </div></div>`;
+  return { html, kind, perRow, hasLater: later.length > 0, hasSoon };
+}
+
+// Mögliche Anordnungen mit der Breite, die der Hauptteil bei Größe 1 braucht.
+// wide und flat: spätere Termine rechts daneben, unter- oder nebeneinander, tall: Text über der Tonne, side: Abholtag links neben den Farbfeldern,
+// compact: nur die fällige Tonne, dazu höchstens eine, die morgen dran ist.
+function layoutsFor({ kind, perRow, hasLater, hasSoon }) {
+  const base =
+    kind === "single"
+      ? [["", 470], ["tall", 300]]
+      : kind === "multi"
+        ? [["", Math.max(480, perRow * 118)], ["side", 240 + perRow * 135]]
+        : [["", 320]];
+  const withWide = (list, tag) => [
+    ...list.map(([name, width]) => ({ name: `${name} ${tag}`.trim(), width })),
+    ...list.map(([name, width]) => ({ name: `${name} wide ${tag}`.trim(), width })),
+    ...list.map(([name, width]) => ({ name: `${name} flat ${tag}`.trim(), width })),
+  ];
+  const plain = (tag) => base.map(([name, width]) => ({ name: `${name} ${tag}`.trim(), width }));
+  return {
+    full: hasLater ? withWide(base, "") : plain(""),
+    compact: !hasLater ? [] : hasSoon ? withWide(base, "compact") : plain("compact"),
+  };
 }
 
 class LutarymWasteCollectionCard extends HTMLElement {
@@ -333,7 +360,114 @@ class LutarymWasteCollectionCard extends HTMLElement {
   }
 
   getCardSize() {
-    return 6;
+    const height = this._config ? Number(this._config.height) : 0;
+    return height > 0 ? Math.max(1, Math.round(height / 50)) : 8;
+  }
+
+  // Größe in der Abschnitte-Ansicht, dort lässt sich die Karte in Höhe und Breite ziehen.
+  getGridOptions() {
+    return { columns: 12, rows: 7, min_columns: 6, min_rows: 2 };
+  }
+
+  connectedCallback() {
+    if (!this._observer) {
+      this._observer = new ResizeObserver(() => {
+        cancelAnimationFrame(this._frame);
+        this._frame = requestAnimationFrame(() => this._fit());
+      });
+    }
+    this._observer.observe(this);
+    this._fitKey = null;
+    this._fit();
+  }
+
+  disconnectedCallback() {
+    if (this._observer) this._observer.disconnect();
+    cancelAnimationFrame(this._frame);
+  }
+
+  // Wählt Anordnung und Größe so, dass der Inhalt die Karte möglichst groß ausfüllt.
+  _fit() {
+    const card = this.shadowRoot.querySelector("ha-card");
+    const gt = this.shadowRoot.querySelector(".gt");
+    if (!card || !gt || !this.isConnected) return;
+
+    // Die Probe ist nur dann hoch, wenn das Dashboard der Karte eine feste Höhe gibt.
+    const given = this.shadowRoot.querySelector(".probe").offsetHeight > 0;
+    const wanted = Number(this._config.height);
+    const fixed = given || wanted > 0;
+    card.style.height = given ? "100%" : wanted > 0 ? `${wanted}px` : "";
+    const width = card.clientWidth;
+    const height = fixed ? card.clientHeight : Infinity;
+    if (!width || !height) return;
+    const key = `${width}x${height}`;
+    if (key === this._fitKey) return;
+    this._fitKey = key;
+
+    const inner = gt.querySelector(".gt-in");
+    const main = gt.querySelector(".gt-main");
+    const classes = gt.className.replace(/ layout-.*$/, "");
+    const apply = (layout, u, state) => {
+      gt.className = `${classes} layout-${state} ${layout.name}`.trim();
+      inner.style.setProperty("--u", `${u}px`);
+    };
+    const later = gt.querySelector(".gt-later");
+    const head = gt.querySelector(".gt-head");
+    const hint = gt.querySelector(".gt-hero .gt-hint");
+    const pic = gt.querySelector(".gt-hero .gt-pic");
+    const MIN = 0.36;
+    const fits = (layout, u) => {
+      apply(layout, u, "measure");
+      if (main.clientWidth < layout.width * u - 1 || inner.offsetHeight > height + 0.5) return false;
+      if (later && later.scrollWidth > later.clientWidth + 1) return false;
+      if (head && head.scrollWidth > head.clientWidth + 1) return false;
+      // Der Hinweis darf das Symbol auf der Tonne nicht verdecken.
+      if (hint && !/tall/.test(layout.name)) {
+        const picBox = pic.getBoundingClientRect();
+        if (hint.getBoundingClientRect().right > picBox.left + picBox.width * 0.25) return false;
+      }
+      return true;
+    };
+    const largest = (layout, max) => {
+      if (!fits(layout, MIN)) return 0;
+      if (fits(layout, max)) return max;
+      let low = MIN;
+      let high = max;
+      while (high - low > 0.01) {
+        const mid = (low + high) / 2;
+        if (fits(layout, mid)) low = mid;
+        else high = mid;
+      }
+      return low;
+    };
+    const best = (list, max) =>
+      list.reduce(
+        (top, layout) => {
+          const u = largest(layout, max);
+          return u > top.u * 1.1 ? { layout, u } : top;
+        },
+        { layout: list[0], u: 0 }
+      );
+
+    const { full, compact } = this._layouts;
+    let pick;
+    if (fixed) {
+      pick = best(full, 3);
+      if (compact.length > 0) {
+        const small = best(compact, 3);
+        // Spätere Termine weichen erst, wenn sonst alles zu klein würde.
+        if (small.u > pick.u * (pick.u < 0.5 ? 1.1 : 1.8)) pick = small;
+      }
+    } else {
+      // Ohne feste Höhe: auf breiten Karten nebeneinander, sonst untereinander.
+      const names = width >= 1000 ? ["side wide", "side", "wide", ""] : width >= 640 ? ["wide", ""] : [""];
+      pick = { layout: full[0], u: 0 };
+      for (const name of [...names, "tall"]) {
+        const layout = full.find((l) => l.name === name);
+        if (layout && pick.u === 0) pick = { layout, u: largest(layout, 1.15) };
+      }
+    }
+    apply(pick.layout, pick.u || MIN, fixed ? "fixed" : "auto");
   }
 
   static getConfigElement() {
@@ -386,19 +520,26 @@ class LutarymWasteCollectionCard extends HTMLElement {
       return { name, color, days, weekday, date };
     });
 
+    const content = buildBigBin(infos, cfg);
+    this._layouts = layoutsFor(content);
     this.shadowRoot.innerHTML = `
       <style>
-        :host { display: block; }
+        :host { display: block; height: 100%; }
+        .probe { float: left; width: 0; height: 100%; }
         ha-card { padding: 0; overflow: hidden; }
 
-        /* Alle Maße wachsen mit der Kartenbreite, --u ist 1px bei 480px Breite */
-        .gt { container-type: inline-size; }
-        .gt-in { --u: clamp(0.6px, calc(100cqw / 480), 1.3px); line-height: 1.15; color: var(--primary-text-color); }
+        /* Alle Maße hängen an --u, das _fit() passend zur Kartengröße setzt. */
+        .gt { height: 100%; }
+        .gt-in { --u: 1px; display: flex; flex-direction: column; height: 100%; line-height: 1.15; color: var(--primary-text-color); }
+        .gt-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+        .layout-measure .gt-in { height: auto; }
+        .layout-auto, .layout-auto .gt-in { height: auto; }
         .gt-svg { display: block; width: 100%; height: auto; overflow: visible; }
         .gt-hero {
           position: relative;
           overflow: hidden;
-          min-height: calc(328 * var(--u));
+          flex: 1 1 auto;
+          min-height: calc(300 * var(--u));
           display: flex;
           align-items: center;
         }
@@ -442,12 +583,13 @@ class LutarymWasteCollectionCard extends HTMLElement {
           background: #14202e;
           color: #ffffff;
         }
+        .empty .gt-head { flex: 1 1 auto; align-items: center; }
         .gt-head .gt-day { font-size: calc(56 * var(--u)); }
         .gt-head .gt-day.long { font-size: calc(38 * var(--u)); }
-        .gt-side { text-align: right; flex: none; }
+        .gt-side { text-align: right; flex: none; margin-left: auto; }
         .gt-side .gt-hint { margin-top: calc(14 * var(--u)); padding: calc(9 * var(--u)) calc(12 * var(--u)); font-size: max(11.5px, calc(15 * var(--u))); }
         .gt-count { font-size: calc(28 * var(--u)); font-weight: 700; }
-        .gt-cols { display: grid; }
+        .gt-cols { display: grid; flex: 1 1 auto; }
         .gt-col {
           overflow: hidden;
           display: flex;
@@ -474,6 +616,40 @@ class LutarymWasteCollectionCard extends HTMLElement {
         .gt-item { display: flex; align-items: center; gap: 9px; min-width: 0; }
         .gt-mini { flex: none; width: max(34px, calc(40 * var(--u))); }
         .gt-iname { font-weight: 600; overflow-wrap: anywhere; }
+        /* Spätere Termine rechts neben dem Hauptteil */
+        .wide .gt-in { flex-direction: row; }
+        .wide .gt-later { flex: none; display: flex; flex-direction: column; justify-content: center; max-width: 48%; box-sizing: border-box; gap: calc(14 * var(--u)); padding: 8px calc(18 * var(--u)); }
+        .wide .gt-item > div, .flat .gt-item > div { white-space: nowrap; }
+        .wide .gt-idate, .wide .gt-note { display: inline; }
+        .wide .gt-idate + .gt-note:before { content: "· "; }
+        .tall .gt-idate, .tall .gt-note { display: inline-block; margin-right: 6px; white-space: nowrap; }
+
+        /* Flache, breite Karten: spätere Termine rechts nebeneinander */
+        .flat .gt-in { flex-direction: row; }
+        .flat .gt-later { flex: none; display: flex; align-items: center; max-width: 75%; box-sizing: border-box; gap: max(16px, calc(26 * var(--u))); padding: 8px max(12px, calc(18 * var(--u))); }
+
+        /* Text über der Tonne, für schmale und hohe Karten */
+        .tall .gt-hero { flex-direction: column; align-items: stretch; }
+        .tall .gt-text { order: -1; z-index: 1; padding-bottom: calc(8 * var(--u)); }
+        .tall .gt-hero .gt-pic { position: relative; right: auto; bottom: auto; align-self: center; width: calc(190 * var(--u)); margin: calc(8 * var(--u)) 0 calc(14 * var(--u)); }
+
+        /* Abholtag links neben den Farbfeldern */
+        .side .gt-main { flex-direction: row; }
+        .side .gt-head { flex: none; flex-direction: column; flex-wrap: nowrap; justify-content: center; align-items: flex-start; width: max-content; min-width: calc(240 * var(--u)); box-sizing: border-box; }
+        .side .gt-side { text-align: left; margin-left: 0; }
+
+        /* Zu wenig Platz: nur die fällige Tonne und eine, die morgen dran ist */
+        .compact .gt-later:not(.has-soon), .compact .gt-item:not(.soon) { display: none; }
+
+        /* Feste Höhe: die Tonnen füllen den übrigen Platz */
+        .layout-fixed .gt-col .gt-pic, .layout-fixed.tall .gt-hero .gt-pic {
+          flex: 1 1 0;
+          min-height: 0;
+          width: 100%;
+          container-type: size;
+        }
+        .layout-fixed .gt-col .gt-svg, .layout-fixed.tall .gt-hero .gt-svg { height: 100%; }
+        .layout-fixed .gt-col .gt-pic:before, .layout-fixed.tall .gt-hero .gt-pic:before { width: min(176cqw, 135cqh); }
         .gt-note { color: var(--secondary-text-color); }
         .gt-soon { font-weight: 700; }
         .move .gt-hero .gt-lid, .move .gt-col .gt-lid {
@@ -487,10 +663,13 @@ class LutarymWasteCollectionCard extends HTMLElement {
           91% { transform: translateY(-4px); }
         }
       </style>
+      <div class="probe"></div>
       <ha-card>
-        ${buildBigBin(infos, cfg)}
+        ${content.html}
       </ha-card>
     `;
+    this._fitKey = null;
+    this._fit();
   }
 }
 
@@ -520,6 +699,7 @@ class LutarymWasteCollectionCardEditor extends HTMLElement {
       show_badges: "Heute und Morgen Hinweis anzeigen",
       animate: "Animation aktivieren",
       demo: "Demo-Modus (Beispieldaten, ohne Sensoren)",
+      height: "Feste Höhe in Pixel (leer = automatisch, in Abschnitten zählt die gezogene Größe)",
       entity: "Sensor",
       name: "Anzeigename",
       color: "Farbe (Hex, z. B. #2f6fbf)",
@@ -540,6 +720,7 @@ class LutarymWasteCollectionCardEditor extends HTMLElement {
   _topSchema() {
     return [
       { name: "put_out", selector: { select: { mode: "dropdown", options: PUT_OUT } } },
+      { name: "height", selector: { number: { min: 100, max: 1200, step: 10, mode: "box", unit_of_measurement: "px" } } },
       { name: "show_dates", selector: { boolean: {} } },
       { name: "show_badges", selector: { boolean: {} } },
       { name: "animate", selector: { boolean: {} } },
