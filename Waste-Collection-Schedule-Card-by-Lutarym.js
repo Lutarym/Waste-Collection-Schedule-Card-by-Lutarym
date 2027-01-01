@@ -135,8 +135,8 @@ function parseCollectionDate(state) {
   if (match) return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
   match = text.match(/^(-?\d+)(?:[.,]0+)?$/) || text.match(/(-?\d+)\s*(?:tag|day|jour|日)/);
   if (match) return dateInDays(Number(match[1]));
-  if (/übermorgen|après-demain|明後日/.test(text)) return dateInDays(2);
-  if (/morgen|tomorrow|demain|明日/.test(text)) return dateInDays(1);
+  if (/übermorgen|day after tomorrow|après[- ]demain|明後日|あさって/.test(text)) return dateInDays(2);
+  if (/morgen|tomorrow|demain|明日|あした/.test(text)) return dateInDays(1);
   if (/heute|today|aujourd|今日|本日/.test(text)) return dateInDays(0);
   return null;
 }

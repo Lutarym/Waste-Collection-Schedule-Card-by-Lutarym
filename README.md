@@ -1,41 +1,43 @@
 # Waste Collection Schedule Card by Lutarym
 
-![Vorschau der Karte in verschiedenen Größen, mit einer und mit zwei fälligen Tonnen](docs/preview.png)
+**English** · [Deutsch](README.de.md) · [Français](README.fr.md) · [日本語](README.ja.md)
 
-Lovelace-Karte für die Integration **Waste Collection Schedule**. Sie zeigt groß, welche Tonne an welchem Tag rausmuss:
+![Preview of the card in different sizes, with one and with two bins due](docs/preview.png)
 
-- Die Karte nimmt die Farbe der nächsten fälligen Tonne an und nennt groß den Abholtag.
-- Sind mehrere Tonnen am selben Tag fällig, bekommt jede ein eigenes Farbfeld, und oben steht die Anzahl.
-- Spätere Termine stehen klein darunter.
+Lovelace card for the **Waste Collection Schedule** integration. It shows in large type which bin has to go out on which day:
+
+- The card takes on the colour of the next bin due and shows the collection day in large type.
+- If several bins are due on the same day, each gets its own colour area, and the number is shown at the top.
+- Later dates are shown in small type below.
 
 **Version: 2.10.1**
 
-## Installation über HACS
+## Installation via HACS
 
-1. HACS öffnen, Benutzerdefinierte Repositories, dieses Repository als Typ **Dashboard** hinzufügen.
-2. Die Karte installieren und Home Assistant neu laden.
-3. Die Ressource wird von HACS automatisch eingetragen.
+1. Open HACS, Custom repositories, and add this repository as type **Dashboard**.
+2. Install the card and reload Home Assistant.
+3. HACS adds the resource automatically.
 
-## Konfiguration über den Editor
+## Configuration in the editor
 
-Die Karte lässt sich im Dashboard über den visuellen Editor einrichten. Tonnen können dort hinzugefügt, entfernt und bearbeitet werden.
+The card can be set up in the dashboard with the visual editor. Bins can be added, removed and edited there. The card and editor are available in German, English, French and Japanese, following the language set in Home Assistant.
 
-## Größe und breite Ansicht
+## Size and wide view
 
-- **Abschnitte-Ansicht:** Höhe und Breite im Karten-Editor unter „Layout“ einstellen. Der Inhalt skaliert mit.
-- **Andere Ansichten:** Die Höhe richtet sich nach dem Inhalt oder nach der Option `height`.
-- Breite Karten zeigen die späteren Termine rechts neben der fälligen Tonne. Schmale, hohe Karten zeigen den Text über der Tonne. In sehr kleinen Karten entfallen die späteren Termine, eine Tonne für morgen bleibt aber sichtbar.
+- **Sections view:** Set the height and width in the card editor under “Layout”. The content scales with it.
+- **Other views:** The height follows the content or the `height` option.
+- Wide cards show the later dates to the right of the bin that is due. Narrow, tall cards show the text above the bin. Very small cards omit the later dates, but a bin for tomorrow stays visible.
 
-## Demo-Modus
+## Demo mode
 
-Mit `demo: true` zeigt die Karte Beispieldaten an, ohne dass echte Sensoren nötig sind. Die vier Tonnen haben Termine heute, morgen, in 5 Tagen und in 12 Tagen. So lässt sich das Aussehen und die Animation prüfen, bevor die Integration eingerichtet ist.
+With `demo: true` the card shows sample data without needing real sensors. The four bins have dates today, tomorrow, in 5 days and in 12 days. This lets you check the look and the animation before the integration is set up.
 
 ```yaml
 type: custom:lutarym-waste-collection-card
 demo: true
 ```
 
-## Konfiguration in YAML
+## Configuration in YAML
 
 ```yaml
 type: custom:lutarym-waste-collection-card
@@ -45,76 +47,56 @@ show_badges: true
 animate: true
 demo: false
 bins:
-  - entity: sensor.waste_collection_schedule_restmulltonne
-    name: Restmüll
+  - entity: sensor.waste_collection_schedule_general_waste
+    name: General waste
     color: "#3b3b3b"
-  - entity: sensor.waste_collection_schedule_papiertonne
-    name: Papier
+  - entity: sensor.waste_collection_schedule_paper
+    name: Paper
     color: "#2f6fbf"
-  - entity: sensor.waste_collection_schedule_gelbe_tonne
-    name: Gelbe Tonne
+  - entity: sensor.waste_collection_schedule_recycling
+    name: Recycling
     color: "#e8a317"
-  - entity: sensor.waste_collection_schedule_biotonne
-    name: Biotonne
+  - entity: sensor.waste_collection_schedule_organic_waste
+    name: Organic waste
     color: "#7a5230"
 ```
 
-| Option | Pflicht | Standard | Beschreibung |
+| Option | Required | Default | Description |
 |---|---|---|---|
-| `show_dates` | nein | true | Zeigt das Abholdatum unter jeder Tonne |
-| `show_badges` | nein | true | Zeigt „Heute“ und „Morgen“ bei anstehenden Terminen |
-| `put_out` | nein | vorabend | Hinweis zum Rausstellen: „vorabend“ (Heute Abend rausstellen) oder „morgens“ (Morgen früh rausstellen) |
-| `height` | nein | automatisch | Feste Höhe in Pixel. In der Abschnitte-Ansicht zählt die dort eingestellte Größe |
-| `animate` | nein | true | Schaltet die Animationen ein oder aus |
-| `demo` | nein | false | Zeigt Beispieldaten statt echter Sensoren |
-| `bins` | ja, außer im Demo-Modus | | Liste der Tonnen |
-| `bins[].entity` | ja, außer im Demo-Modus | | Sensor der Integration |
-| `bins[].name` | nein | Abfallart oder Name des Sensors | Anzeigename der Tonne |
-| `bins[].color` | nein | #888888 | Farbe der Tonne als Hex-Wert |
+| `show_dates` | no | true | Shows the collection date below each bin |
+| `show_badges` | no | true | Shows “Today” and “Tomorrow” for upcoming dates |
+| `put_out` | no | vorabend | Hint for putting the bin out: `vorabend` (the evening before) or `morgens` (in the morning) |
+| `height` | no | automatic | Fixed height in pixels. In the sections view the size set there applies |
+| `animate` | no | true | Turns the animations on or off |
+| `demo` | no | false | Shows sample data instead of real sensors |
+| `bins` | yes, except in demo mode | | List of bins |
+| `bins[].entity` | yes, except in demo mode | | Sensor of the integration |
+| `bins[].name` | no | Waste type or name of the sensor | Display name of the bin |
+| `bins[].color` | no | #888888 | Colour of the bin as a hex value |
 
-## Versionen
+## Versions
 
-| Version | Änderungen |
+| Version | Changes |
 |---|---|
-| 2.10.1 | Fehler behoben: Auf sehr flachen Karten bleibt die Tonne für morgen sichtbar |
-| 2.10.0 | Die Höhe ist frei einstellbar und der Inhalt skaliert mit, breite Ansicht, neue Option `height` |
-| 2.9.0 | Der Sensor darf statt des Datums auch die Tage bis zur Abholung liefern |
-| 2.8.0 | „Glaskarte“ und „Mann mit Tonnen“ entfernt. Die Optionen `style` und `title` entfallen und werden ignoriert, wenn sie noch eingetragen sind |
-| 2.7.0 | Neue Darstellung „Große Tonne“ als Standard, auch für mehrere Tonnen am selben Tag, neue Option `put_out` |
-| 2.6.1 | Comic-Szene ohne Sprechblasen, die Farbe der Tonne zeigt die Abholung |
-| 2.6.0 | Mann mit Tonnen als Comic-Szene mit realistischen Größen, ohne three.js |
-| 2.5.1 | Mann mit Tonnen kompakter, maximale Breite 300 px |
-| 2.5.0 | Mann mit Tonnen als echte 3D-Szene mit three.js 0.185.1 (geladen von jsDelivr) |
-| 2.4.0 | Mann mit Tonnen als eine gemeinsame 16:9 Szene: Der Mann holt die Tonnen aus dem Hinterhof an die Straße, Farbe und Sprechblase zeigen die Abholung |
-| 2.3.0 | Mann mit Tonnen mit realistischen Größenverhältnissen, Tonne auf Rädern, Abholung durch Rollen zum Rand |
-| 2.2.0 | Neue Darstellung „Mann mit Tonnen“: Köder und Schubkarre, die Tonnen werden nach vorn geholt. Ersetzt die Comic-Tonnen |
-| 2.1.0 | Neue Darstellung „Comic-Tonnen“ mit Figuren für Restmüll, Papier, Gelbe Tonne und Biotonne (ersetzt durch 2.2.0) |
-| 2.0.0 | Neue Darstellung Glaskarte mit 3D-Animation am Abholtag, Auswahl der Darstellung im Editor (Option `style`) |
-| 1.0.0 | Erste große Version: Abreißkalender-Konzept, Versionssprung auf 1.0.0 |
-| 0.12.0 | Komplett neues Konzept: Abreißkalender statt Tonnenfiguren, Blatt reißt am Abholtag ab |
-| 0.11.0 | Versionsnummer erhöht, keine Funktionsänderung |
-| 0.10.0 | Komplett neues Design und neue Animation: schlafende Tonnen, Aufwachen, Party mit Hut und Konfetti |
-| 0.9.0 | Comic-Stil zurück, ohne Müllwagen. Am Abholtag hüpft die Tonne, der Deckel fliegt auf, Funken springen heraus, das Gesicht zwinkert |
-| 0.8.0 | Ruhigeres Kachel-Design (ersetzt durch 0.9.0) |
-| 0.7.0 | Müllwagen fährt vorbei und holt die Tonnen ab, neue Option `show_truck` |
-| 0.6.5 | Versionsnummer angeglichen, keine Funktionsänderung |
-| 0.5.0 | Comic-Stil mit Gesicht, Quetsch-und-Streck-Animation, Sprechblasen für „Heute“ und „Morgen“ |
-| 0.4.0 | Versionsnummer angeglichen, keine Funktionsänderung |
-| 0.3.1 | Animation läuft auch bei aktiver Einstellung „Bewegung reduzieren“ |
-| 0.3.0 | Demo-Modus mit Beispieldaten |
-| 0.2.0 | Visueller Editor, neue Optionen `show_dates`, `show_badges` und `animate` |
-| 0.1.0 | Erste Version mit Animation und Tonnenfarben |
+| 2.11.0 | Card, editor and README in German, English, French and Japanese |
+| 2.10.1 | Fixed: the bin for tomorrow stays visible on very flat cards |
+| 2.10.0 | The height can be set freely and the content scales with it, wide view, new option `height` |
+| 2.9.0 | The sensor may provide the days until collection instead of the date |
+| 2.8.0 | “Glass card” and “Man with bins” removed. The options `style` and `title` no longer exist and are ignored if they are still present |
+| 2.7.0 | New “Large bin” view as default, also for several bins on the same day, new option `put_out` |
 
-## Hinweis
+Older versions are listed in the [German README](README.de.md#versionen).
 
-Die Karte liest den Abholtag aus dem Attribut `date` des Sensors. Fehlt es, liest sie den Zustand und versteht dort:
+## Note
 
-- die Tage bis zur Abholung, zum Beispiel `0`, `1`, `5 Tage` oder `in 5 Tagen`
-- `heute`, `morgen` und `übermorgen`
-- ein Datum im Format `TT.MM.JJJJ` oder `JJJJ-MM-TT`
+The card reads the collection day from the `date` attribute of the sensor. If it is missing, it reads the state and understands:
 
-Bei allen anderen Werten wird „kein Termin“ angezeigt.
+- the days until collection, for example `0`, `1`, `5 days` or `in 5 days`
+- `today`, `tomorrow` and `day after tomorrow`, and the same words in German, French and Japanese
+- a date in the format `DD.MM.YYYY` or `YYYY-MM-DD`
 
-## Lizenz
+For all other values “no date” is shown.
 
-GNU General Public License v3.0 (GPL-3.0), siehe [LICENSE](LICENSE).
+## License
+
+GNU General Public License v3.0 (GPL-3.0), see [LICENSE](LICENSE).
