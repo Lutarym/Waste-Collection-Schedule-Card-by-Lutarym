@@ -1,13 +1,14 @@
 # Waste Collection Schedule Card by Lutarym
 
-![Vorschau der Karte mit Beispieldaten](docs/preview.png)
+![Vorschau der Darstellung „Große Tonne“ mit einer und mit zwei fälligen Tonnen](docs/preview.png)
 
 Lovelace-Karte für die Integration **Waste Collection Schedule**. Die Darstellung wird im Editor unter „Darstellung“ gewählt:
 
-- **Glaskarte** (Standard): Jede Tonne ist eine Glaskarte. Ohne Termin schwebt sie ruhig. Einen Tag vorher schwebt sie etwas stärker. Am Abholtag hebt sie sich in 3D nach vorn ab und leuchtet.
+- **Große Tonne** (Standard): Die Karte nimmt die Farbe der nächsten fälligen Tonne an und nennt groß den Abholtag. Sind mehrere Tonnen am selben Tag fällig, bekommt jede ein eigenes Farbfeld, und oben steht die Anzahl. Spätere Termine stehen klein darunter. Diese Darstellung zeigt keine Überschrift.
+- **Glaskarte**: Jede Tonne ist eine Glaskarte. Ohne Termin schwebt sie ruhig. Einen Tag vorher schwebt sie etwas stärker. Am Abholtag hebt sie sich in 3D nach vorn ab und leuchtet.
 - **Mann mit Tonnen**: Eine Comic-Szene mit Haus, Hinterhof und Straße. Ein Mann holt die Tonnen mit Termin morgen oder heute aus dem Hinterhof und stellt sie an die Straße. Die abgestellte Tonne bekommt einen Stern in ihrer Farbe. Die Farbe zeigt, welche Tonne abgeholt wird. Tonnen ohne Termin bleiben im Hinterhof.
 
-**Version: 2.6.1**
+**Version: 2.7.0**
 
 ## Installation über HACS
 
@@ -33,6 +34,8 @@ demo: true
 ```yaml
 type: custom:lutarym-waste-collection-card
 title: Müllabfuhr
+style: tonne
+put_out: vorabend
 show_dates: true
 show_badges: true
 animate: true
@@ -57,7 +60,8 @@ bins:
 | `title` | nein | Müllabfuhr | Überschrift der Karte |
 | `show_dates` | nein | true | Zeigt das Abholdatum unter jeder Tonne |
 | `show_badges` | nein | true | Zeigt „Heute“ und „Morgen“ bei anstehenden Terminen |
-| `style` | nein | glas | Darstellung der Karte: „glas“ (Glaskarte) oder „mann“ (Mann mit Tonnen) |
+| `style` | nein | tonne | Darstellung der Karte: „tonne“ (Große Tonne), „glas“ (Glaskarte) oder „mann“ (Mann mit Tonnen) |
+| `put_out` | nein | vorabend | Hinweis zum Rausstellen bei „Große Tonne“: „vorabend“ (Heute Abend rausstellen) oder „morgens“ (Morgen früh rausstellen) |
 | `animate` | nein | true | Schaltet die Animationen ein oder aus |
 | `demo` | nein | false | Zeigt Beispieldaten statt echter Sensoren |
 | `bins` | ja, außer im Demo-Modus | | Liste der Tonnen |
@@ -69,6 +73,7 @@ bins:
 
 | Version | Änderungen |
 |---|---|
+| 2.7.0 | Neue Darstellung „Große Tonne“ als Standard, auch für mehrere Tonnen am selben Tag, neue Option `put_out` |
 | 2.6.1 | Comic-Szene ohne Sprechblasen, die Farbe der Tonne zeigt die Abholung |
 | 2.6.0 | Mann mit Tonnen als Comic-Szene mit realistischen Größen, ohne three.js |
 | 2.5.1 | Mann mit Tonnen kompakter, maximale Breite 300 px |

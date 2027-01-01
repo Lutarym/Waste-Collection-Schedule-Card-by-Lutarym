@@ -2,6 +2,8 @@
  * Waste Collection Schedule Card by Lutarym
  * Zeigt die Abholtermine der Müllbehälter aus der Integration "Waste Collection Schedule".
  *
+ * Darstellung "tonne" (Große Tonne, Standard): Die Karte nimmt die Farbe der nächsten fälligen Tonne an
+ * und nennt groß den Abholtag. Sind mehrere Tonnen am selben Tag fällig, bekommt jede ein eigenes Farbfeld.
  * Darstellung "glas" (Glaskarte): Jede Tonne ist eine Glaskarte mit 3D-Tiefe.
  * Darstellung "mann" (Mann mit Tonnen): Ein Mann bringt die Tonnen nach vorn.
  * - Ohne Termin: der Mann wartet vor der Tür, die Tonne steht am Haus.
@@ -11,6 +13,7 @@
  * - Am Abholtag: der Mann rollt die Tonne auf ihren Rädern an den Rand.
  *   Dort landet sie mit einem kleinen Ruck.
  *
+ * Version 2.7.0: Neue Darstellung "Große Tonne" als Standard, Option put_out (Vorabend oder morgens).
  * Version 2.6.1: Comic-Szene ohne Sprechblasen, die Farbe der Tonne zeigt die Abholung.
  * Version 2.6.0: Darstellung "Mann mit Tonnen" als Comic-Szene (SVG) mit realistischen Größen, ohne three.js.
  * Version 2.5.1: Darstellung "Mann mit Tonnen" kompakter, maximale Breite 300 px.
@@ -36,7 +39,7 @@
 
 const CARD_TAG = "lutarym-waste-collection-card";
 const EDITOR_TAG = "lutarym-waste-collection-card-editor";
-const CARD_VERSION = "2.6.1";
+const CARD_VERSION = "2.7.0";
 
 const DATE_PATTERN = /(\d{1,2})\.(\d{1,2})\.(\d{4})/;
 
@@ -44,8 +47,15 @@ const DATE_PATTERN = /(\d{1,2})\.(\d{1,2})\.(\d{4})/;
 const DEMO_OFFSETS = [0, 1, 5, 12];
 
 const STYLES = [
+  { value: "tonne", label: "Große Tonne" },
   { value: "glas", label: "Glaskarte" },
   { value: "mann", label: "Mann mit Tonnen" },
+];
+
+// Wann die Tonne rausgestellt wird, für die Hinweise der Darstellung "Große Tonne".
+const PUT_OUT = [
+  { value: "vorabend", label: "Am Abend vor der Abholung" },
+  { value: "morgens", label: "Am Morgen der Abholung" },
 ];
 
 const DEFAULT_BINS = [
@@ -57,7 +67,8 @@ const DEFAULT_BINS = [
 
 const DEFAULT_CONFIG = {
   title: "Müllabfuhr",
-  style: "glas",
+  style: "tonne",
+  put_out: "vorabend",
   show_dates: true,
   show_badges: true,
   animate: true,
@@ -114,6 +125,159 @@ function mixHex(a, b, t) {
 }
 
 const shadeOf = (color, t) => mixHex(color, "#000000", t);
+
+// Dunkle Schrift auf hellen Farben, sonst weiße Schrift.
+function textOn(color) {
+  const rgb = hexToRgb(color);
+  if (!rgb) return "#ffffff";
+  const [red, green, blue] = rgb.map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  return luminance > 0.3 ? "#1d1600" : "#ffffff";
+}
+
+// Symbole auf der Tonne, Ursprung in der Mitte. Gewählt wird nach dem Namen der Tonne.
+const BIN_ICONS = {
+  papier: '<path d="M-15 -17H6L15 -8V17H-15Z M6 -17V-8H15 M-8 0H8 M-8 8H8"/>',
+  flasche: '<path d="M-5 -19H5V-11C5 -7 11 -6 11 1V18H-11V1C-11 -6 -5 -7 -5 -11Z M-11 5H11"/>',
+  blatt: '<path d="M-14 17C-18 -8 0 -18 17 -17C18 4 6 18 -10 12 M-14 17C-10 4 -2 -3 7 -8"/>',
+  sack: '<path d="M-6 -12C-22 -2 -20 18 -10 18H10C20 18 22 -2 6 -12Z M-6 -12L-10 -19H10L6 -12Z"/>',
+};
+
+function binIcon(name) {
+  const n = String(name).toLowerCase();
+  if (/papier|pappe|karton|zeitung|paper/.test(n)) return BIN_ICONS.papier;
+  if (/bio|grün|garten|laub|kompost/.test(n)) return BIN_ICONS.blatt;
+  if (/gelb|plast|verpack|wertstoff|lvp|glas/.test(n)) return BIN_ICONS.flasche;
+  return BIN_ICONS.sack;
+}
+
+// Die Tonne der Darstellung "Große Tonne" in Dreiviertelansicht. id muss in der Karte eindeutig sein.
+function bigBinSvg(name, color, id) {
+  const e = escapeHtml;
+  const light = (t) => e(mixHex(color, "#ffffff", t));
+  const dark = (t) => e(shadeOf(color, t));
+  return `
+    <svg class="gt-svg" viewBox="0 0 200 260" aria-hidden="true">
+      <defs>
+        <linearGradient id="${id}f" x1="0" x2="1" y1="0" y2="0.3"><stop offset="0" stop-color="${light(0.24)}"/><stop offset="1" stop-color="${e(color)}"/></linearGradient>
+        <linearGradient id="${id}s" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${dark(0.28)}"/><stop offset="1" stop-color="${dark(0.46)}"/></linearGradient>
+        <linearGradient id="${id}t" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="${light(0.46)}"/><stop offset="1" stop-color="${light(0.16)}"/></linearGradient>
+      </defs>
+      <ellipse cx="98" cy="242" rx="84" ry="11" fill="#000000" opacity="0.26"/>
+      <ellipse cx="160" cy="222" rx="17" ry="21" fill="#15171a"/>
+      <ellipse cx="164" cy="222" rx="9" ry="12" fill="#6b7178"/>
+      <ellipse cx="165" cy="222" rx="3" ry="4" fill="#15171a"/>
+      <path d="M138 62L176 52L160 214Q159 222 152 226L128 242Z" fill="url(#${id}s)"/>
+      <path d="M28 62H140L130 236Q129 243 122 243H50Q43 243 42 236Z" fill="url(#${id}f)"/>
+      <path d="M42 84H126L118 226H54Z" fill="${dark(0.1)}" opacity="0.45"/>
+      <path d="M42 84H126" stroke="${dark(0.35)}" stroke-width="2.5" opacity="0.6"/>
+      <path d="M54 226H118" stroke="${light(0.45)}" stroke-width="2.5" opacity="0.7"/>
+      <path d="M33 70L45 230" stroke="${light(0.6)}" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+      <circle cx="85" cy="146" r="33" fill="#ffffff"/>
+      <g transform="translate(85 146)" fill="none" stroke="${dark(0.12)}" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round">${binIcon(name)}</g>
+      <g class="gt-lid">
+        <path d="M150 34H190Q196 34 195 41L192 52H180L182 45H150Z" fill="${dark(0.5)}"/>
+        <path d="M144 46L186 30Q190 30 189 36L186 50Q185 54 180 56L144 68Z" fill="${dark(0.3)}"/>
+        <path d="M20 47Q36 24 62 22H172Q184 22 188 31L146 48Z" fill="url(#${id}t)"/>
+        <path d="M18 47Q18 44 22 44H144Q149 44 149 49V62Q149 68 143 68H24Q18 68 18 62Z" fill="${light(0.2)}"/>
+        <path d="M22 48H145" stroke="${light(0.65)}" stroke-width="2.5" stroke-linecap="round"/>
+        <rect x="66" y="60" width="38" height="12" rx="5" fill="${dark(0.3)}"/>
+      </g>
+    </svg>`;
+}
+
+// Hinweis, was mit einer Tonne zu tun ist, abhängig von den Tagen bis zur Abholung.
+function putOutHint(days, putOut) {
+  const morning = putOut === "morgens";
+  if (days === 0) return morning ? "Jetzt rausstellen" : "Wird heute abgeholt";
+  if (days === 1) return morning ? "Morgen früh rausstellen" : "Heute Abend rausstellen";
+  return `in ${days} Tagen`;
+}
+
+// Darstellung "Große Tonne": die Tonnen des nächsten Abholtags groß, alle späteren klein darunter.
+function buildBigBin(infos, cfg) {
+  const e = escapeHtml;
+  const dated = infos.filter((b) => b.days !== null && b.days >= 0).sort((a, b) => a.days - b.days);
+  const due = dated.length > 0 ? dated.filter((b) => b.days === dated[0].days) : [];
+  const rest = [...dated.slice(due.length), ...infos.filter((b) => !dated.includes(b))];
+  const demoTag = cfg.demo ? " (Demo)" : "";
+  let main;
+
+  if (due.length === 0) {
+    main = `<div class="gt-head"><div><div class="gt-day">Kein Termin</div></div></div>`;
+  } else {
+    const { days, date } = due[0];
+    const long = { day: "numeric", month: "long" };
+    const weekday = date.toLocaleDateString("de-DE", { weekday: "long" });
+    const near = cfg.show_badges && days <= 1;
+    const headline = near ? (days === 0 ? "Heute" : "Morgen") : weekday;
+    const dayMonth = date.toLocaleDateString("de-DE", long);
+    const dateLine = (cfg.show_dates ? (near ? `${weekday}, ${dayMonth}` : dayMonth) : "") + demoTag;
+    const hint = cfg.show_badges || days > 1 ? `<div class="gt-hint">${putOutHint(days, cfg.put_out)}</div>` : "";
+    const dayClass = headline.length > 7 ? "gt-day long" : "gt-day";
+
+    if (due.length === 1) {
+      const b = due[0];
+      main = `
+        <div class="gt-hero" style="background:${e(b.color)};color:${textOn(b.color)};--l1:${e(mixHex(b.color, "#ffffff", 0.16))};--l2:${e(mixHex(b.color, "#ffffff", 0.34))}">
+          <div class="gt-pic">${bigBinSvg(b.name, b.color, "gt0")}</div>
+          <div class="gt-text">
+            <div class="gt-name">${e(b.name)}</div>
+            <div class="${dayClass}">${headline}</div>
+            <div class="gt-date">${e(dateLine)}</div>
+            ${hint}
+          </div>
+        </div>`;
+    } else {
+      const perRow = due.length > 4 ? Math.ceil(due.length / 2) : due.length;
+      const cols = due.map((b, i) => `
+        <div class="gt-col" style="background:${e(b.color)};color:${textOn(b.color)};--l1:${e(mixHex(b.color, "#ffffff", 0.2))};--l2:${e(mixHex(b.color, "#ffffff", 0.4))};--d:${i * 0.35}s">
+          <div class="gt-name">${e(b.name)}</div>
+          <div class="gt-pic">${bigBinSvg(b.name, b.color, `gt${i}`)}</div>
+        </div>`);
+      main = `
+        <div class="gt-head">
+          <div>
+            <div class="${dayClass}">${headline}</div>
+            <div class="gt-date">${e(dateLine)}</div>
+          </div>
+          <div class="gt-side">
+            <div class="gt-count">${due.length} Tonnen</div>
+            ${hint}
+          </div>
+        </div>
+        <div class="gt-cols n${Math.min(perRow, 4)}" style="grid-template-columns:repeat(${perRow},minmax(0,1fr))">${cols.join("")}</div>`;
+    }
+  }
+
+  const later = rest.map((b, i) => {
+    const known = b.days !== null && b.days >= 0;
+    const date = known
+      ? `${b.weekday} ${b.date.toLocaleDateString("de-DE", { day: "numeric", month: "short" })}`
+      : "kein Termin";
+    // Eine Tonne für morgen muss auch dann auffallen, wenn heute schon eine andere abgeholt wird.
+    const soon = known && b.days === 1;
+    const note = !known ? "" : soon && !cfg.show_badges ? "morgen" : putOutHint(b.days, cfg.put_out);
+    return `
+      <div class="gt-item">
+        <div class="gt-mini">${bigBinSvg(b.name, b.color, `gl${i}`)}</div>
+        <div>
+          <div class="gt-iname">${e(b.name)}</div>
+          ${cfg.show_dates || !known ? `<div>${e(date)}</div>` : ""}
+          ${note ? `<div class="${soon ? "gt-soon" : "gt-note"}">${note}</div>` : ""}
+        </div>
+      </div>`;
+  });
+
+  return `
+    <div class="gt${cfg.animate && due.length > 0 && due[0].days <= 1 ? " move" : ""}"><div class="gt-in">
+      ${main}
+      ${later.length > 0 ? `<div class="gt-later">${later.join("")}</div>` : ""}
+    </div></div>`;
+}
 
 const SKIN = "#f1c27d";
 const BLUE = "#2f6fbf";
@@ -407,7 +571,7 @@ class LutarymWasteCollectionCard extends HTMLElement {
   }
 
   getCardSize() {
-    return this._config && this._config.style === "mann" ? 2 : 2;
+    return this._config && this._config.style === "tonne" ? 6 : 2;
   }
 
   connectedCallback() {
@@ -425,7 +589,8 @@ class LutarymWasteCollectionCard extends HTMLElement {
   static getStubConfig() {
     return {
       title: "Müllabfuhr",
-      style: "glas",
+      style: "tonne",
+      put_out: "vorabend",
       show_dates: true,
       show_badges: true,
       animate: true,
@@ -505,6 +670,7 @@ class LutarymWasteCollectionCard extends HTMLElement {
 
     const cfg = this._config;
     const mann = cfg.style === "mann";
+    const tonne = cfg.style === "tonne";
     const fullDate = { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" };
 
     const infos = cfg.bins.map((bin, index) => {
@@ -539,11 +705,12 @@ class LutarymWasteCollectionCard extends HTMLElement {
       const label = cfg.show_badges && badgeText ? (status === "today" ? "Heute!" : "Morgen!") : "";
       const dateText = date ? date.toLocaleDateString("de-DE", fullDate) : "kein Termin";
 
-      return { name, color, status, animated, weekday, day, month, badgeText, label, dateText, date };
+      return { name, color, days, status, animated, weekday, day, month, badgeText, label, dateText, date };
     });
 
     const titleText = cfg.demo ? `${cfg.title || ""} (Demo)`.trim() : cfg.title;
-    const title = titleText ? `<div class="title">${escapeHtml(titleText)}</div>` : "";
+    // "Große Tonne" nutzt die ganze Karte und zeigt keine Überschrift.
+    const title = titleText && !tonne ? `<div class="title">${escapeHtml(titleText)}</div>` : "";
 
     let body;
     if (mann) {
@@ -562,6 +729,9 @@ class LutarymWasteCollectionCard extends HTMLElement {
       body = `
         <div class="scene-wrap"><div class="fallback"></div><div class="fade"></div></div>
         <div class="legend">${legend}</div>`;
+    } else if (tonne) {
+      this._tl = null;
+      body = buildBigBin(infos, cfg);
     } else {
       this._tl = null;
       const tiles = infos.map((b) => `
@@ -583,7 +753,104 @@ class LutarymWasteCollectionCard extends HTMLElement {
     this.shadowRoot.innerHTML = `
       <style>
         :host { display: block; }
-        ha-card { padding: 16px; overflow: hidden; }
+        ha-card { padding: ${tonne ? 0 : 16}px; overflow: hidden; }
+
+        /* Große Tonne: alle Maße wachsen mit der Kartenbreite, --u ist 1px bei 480px Breite */
+        .gt { container-type: inline-size; }
+        .gt-in { --u: clamp(0.6px, calc(100cqw / 480), 1.3px); line-height: 1.15; color: var(--primary-text-color); }
+        .gt-svg { display: block; width: 100%; height: auto; overflow: visible; }
+        .gt-hero {
+          position: relative;
+          overflow: hidden;
+          min-height: calc(328 * var(--u));
+          display: flex;
+          align-items: center;
+        }
+        .gt-text { position: relative; padding: calc(24 * var(--u)) calc(28 * var(--u)); }
+        .gt-pic { position: relative; }
+        .gt-pic:before {
+          content: "";
+          position: absolute;
+          left: 50%;
+          top: 50%;
+          width: 176%;
+          aspect-ratio: 1;
+          border-radius: 50%;
+          transform: translate(-50%, -50%);
+          background: radial-gradient(circle closest-side, var(--l2) 69.5%, var(--l1) 70%, var(--l1) 99.5%, transparent 100%);
+        }
+        .gt-pic .gt-svg { position: relative; }
+        .gt-hero .gt-pic { position: absolute; right: calc(4 * var(--u)); bottom: calc(14 * var(--u)); width: calc(212 * var(--u)); }
+        .gt-hero .gt-name { font-size: calc(28 * var(--u)); font-weight: 600; max-width: calc(236 * var(--u)); overflow-wrap: anywhere; }
+        .gt-day { font-size: calc(64 * var(--u)); font-weight: 700; letter-spacing: -0.03em; white-space: nowrap; }
+        .gt-day.long { font-size: calc(44 * var(--u)); padding: calc(8 * var(--u)) 0; }
+        .gt-date { font-size: max(13px, calc(21 * var(--u))); font-weight: 500; }
+        .gt-hint {
+          display: inline-block;
+          margin-top: calc(26 * var(--u));
+          padding: calc(11 * var(--u)) calc(17 * var(--u));
+          border-radius: 999px;
+          background: #ffffff;
+          color: #14202e;
+          font-size: max(12px, calc(17 * var(--u)));
+          font-weight: 600;
+          white-space: nowrap;
+        }
+        .gt-head {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: space-between;
+          align-items: flex-end;
+          gap: calc(10 * var(--u));
+          padding: calc(18 * var(--u)) calc(20 * var(--u)) calc(20 * var(--u));
+          background: #14202e;
+          color: #ffffff;
+        }
+        .gt-head .gt-day { font-size: calc(56 * var(--u)); }
+        .gt-head .gt-day.long { font-size: calc(38 * var(--u)); }
+        .gt-side { text-align: right; flex: none; }
+        .gt-side .gt-hint { margin-top: calc(14 * var(--u)); padding: calc(9 * var(--u)) calc(12 * var(--u)); font-size: max(11.5px, calc(15 * var(--u))); }
+        .gt-count { font-size: calc(28 * var(--u)); font-weight: 700; }
+        .gt-cols { display: grid; }
+        .gt-col {
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: space-between;
+          gap: calc(14 * var(--u));
+          padding: calc(12 * var(--u)) calc(4 * var(--u)) calc(8 * var(--u));
+        }
+        .gt-col .gt-name { position: relative; z-index: 1; font-size: max(12px, calc(24 * var(--u))); font-weight: 700; text-align: center; overflow-wrap: anywhere; }
+        .gt-cols.n3 .gt-name { font-size: max(12px, calc(21 * var(--u))); }
+        .gt-cols.n4 .gt-name { font-size: max(11px, calc(17 * var(--u))); }
+        .gt-col .gt-pic { width: calc(132 * var(--u)); }
+        .gt-cols.n3 .gt-pic { width: calc(112 * var(--u)); }
+        .gt-cols.n4 .gt-pic { width: min(80%, calc(96 * var(--u))); }
+        .gt-later {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(max(132px, calc(136 * var(--u))), 1fr));
+          gap: 12px 8px;
+          padding: 16px;
+          font-size: max(13px, calc(15 * var(--u)));
+          line-height: 1.3;
+        }
+        .gt-item { display: flex; align-items: center; gap: 9px; min-width: 0; }
+        .gt-mini { flex: none; width: max(34px, calc(40 * var(--u))); }
+        .gt-iname { font-weight: 600; overflow-wrap: anywhere; }
+        .gt-note { color: var(--secondary-text-color); }
+        .gt-soon { font-weight: 700; }
+        .move .gt-hero .gt-lid, .move .gt-col .gt-lid {
+          transform-origin: 180px 50px;
+          animation: lidOpen 3.6s ease-in-out var(--d, 0s) infinite;
+        }
+        @keyframes lidOpen {
+          0%, 70%, 100% { transform: translateY(0) rotate(0); }
+          78% { transform: translateY(-3px) rotate(6deg); }
+          86% { transform: translateY(0) rotate(0); }
+          91% { transform: translateY(-4px); }
+        }
+
         .title {
           font-size: 1.1em;
           font-weight: 700;
@@ -830,6 +1097,7 @@ class LutarymWasteCollectionCardEditor extends HTMLElement {
     const labels = {
       title: "Überschrift",
       style: "Darstellung",
+      put_out: "Tonne rausstellen (nur bei „Große Tonne“)",
       show_dates: "Datum anzeigen",
       show_badges: "Heute und Morgen Hinweis anzeigen",
       animate: "Animation aktivieren",
@@ -855,6 +1123,7 @@ class LutarymWasteCollectionCardEditor extends HTMLElement {
     return [
       { name: "title", selector: { text: {} } },
       { name: "style", selector: { select: { mode: "dropdown", options: STYLES } } },
+      { name: "put_out", selector: { select: { mode: "dropdown", options: PUT_OUT } } },
       { name: "show_dates", selector: { boolean: {} } },
       { name: "show_badges", selector: { boolean: {} } },
       { name: "animate", selector: { boolean: {} } },
@@ -981,7 +1250,7 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: CARD_TAG,
   name: "Waste Collection Schedule Card by Lutarym",
-  description: "Müllabfuhr-Termine als Glaskarten oder als Mann mit Tonnen, mit Animation am Abholtag.",
+  description: "Zeigt groß, welche Tonne an welchem Tag rausmuss. Auch als Glaskarten oder als Mann mit Tonnen.",
   preview: false,
 });
 
