@@ -1,5 +1,7 @@
 # Waste Collection Schedule Card by Lutarym
 
+![Vorschau der Karte mit Beispieldaten](docs/preview.png)
+
 Lovelace-Karte für die Integration **Waste Collection Schedule**. Die Darstellung wird im Editor unter „Darstellung“ gewählt:
 
 - **Glaskarte** (Standard): Jede Tonne ist eine Glaskarte. Ohne Termin schwebt sie ruhig. Einen Tag vorher schwebt sie etwas stärker. Am Abholtag hebt sie sich in 3D nach vorn ab und leuchtet.
