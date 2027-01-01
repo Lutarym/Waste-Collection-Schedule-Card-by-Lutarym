@@ -6,6 +6,7 @@
  * Sind mehrere Tonnen am selben Tag fällig, bekommt jede ein eigenes Farbfeld.
  * Spätere Termine stehen klein darunter.
  *
+ * Version 2.10.1: Auf sehr flachen Karten bleibt die Tonne für morgen sichtbar.
  * Version 2.10.0: Die Höhe ist frei einstellbar, der Inhalt skaliert mit. Breite Ansicht, neue Option height.
  * Version 2.9.0: Der Sensor darf statt des Datums auch die Tage bis zur Abholung liefern.
  * Version 2.8.0: Darstellungen "Glaskarte" und "Mann mit Tonnen" entfernt, Optionen style und title entfallen.
@@ -35,7 +36,7 @@
 
 const CARD_TAG = "lutarym-waste-collection-card";
 const EDITOR_TAG = "lutarym-waste-collection-card-editor";
-const CARD_VERSION = "2.10.0";
+const CARD_VERSION = "2.10.1";
 
 const DATE_PATTERN = /(\d{1,2})\.(\d{1,2})\.(\d{4})/;
 
@@ -289,6 +290,7 @@ function buildBigBin(infos, cfg) {
 // Mögliche Anordnungen mit der Breite, die der Hauptteil bei Größe 1 braucht.
 // wide und flat: spätere Termine rechts daneben, unter- oder nebeneinander, tall: Text über der Tonne, side: Abholtag links neben den Farbfeldern,
 // compact: nur die fällige Tonne, dazu höchstens eine, die morgen dran ist.
+// snug und tight: Notlösungen für flache Karten, erst mit umbrochenem Hinweis, dann ohne große Tonne.
 function layoutsFor({ kind, perRow, hasLater, hasSoon }) {
   const base =
     kind === "single"
@@ -305,6 +307,7 @@ function layoutsFor({ kind, perRow, hasLater, hasSoon }) {
   return {
     full: hasLater ? withWide(base, "") : plain(""),
     compact: !hasLater ? [] : hasSoon ? withWide(base, "compact") : plain("compact"),
+    emergency: hasSoon ? [...(kind === "single" ? [{ name: "wide compact snug", width: 470 }] : []), { name: "compact tight", width: 300 }] : [],
   };
 }
 
@@ -449,7 +452,7 @@ class LutarymWasteCollectionCard extends HTMLElement {
         { layout: list[0], u: 0 }
       );
 
-    const { full, compact } = this._layouts;
+    const { full, compact, emergency } = this._layouts;
     let pick;
     if (fixed) {
       pick = best(full, 3);
@@ -457,6 +460,10 @@ class LutarymWasteCollectionCard extends HTMLElement {
         const small = best(compact, 3);
         // Spätere Termine weichen erst, wenn sonst alles zu klein würde.
         if (small.u > pick.u * (pick.u < 0.5 ? 1.1 : 1.8)) pick = small;
+      }
+      // Passt gar nichts, darf die Tonne für morgen trotzdem nicht abgeschnitten werden.
+      for (const layout of emergency) {
+        if (pick.u === 0) pick = { layout, u: largest(layout, 3) };
       }
     } else {
       // Ohne feste Höhe: auf breiten Karten nebeneinander, sonst untereinander.
@@ -640,6 +647,17 @@ class LutarymWasteCollectionCard extends HTMLElement {
 
         /* Zu wenig Platz: nur die fällige Tonne und eine, die morgen dran ist */
         .compact .gt-later:not(.has-soon), .compact .gt-item:not(.soon) { display: none; }
+        .snug .gt-later .gt-item > div { white-space: normal; }
+        .snug .gt-idate { display: none; }
+        .snug .gt-idate + .gt-note:before { content: none; }
+        .tight .gt-hero { min-height: 0; }
+        .tight .gt-text { padding: calc(10 * var(--u)) calc(20 * var(--u)); }
+        .tight .gt-head { padding: calc(10 * var(--u)) calc(20 * var(--u)); }
+        .tight .gt-pic, .tight .gt-hint, .tight .gt-idate { display: none; }
+        .tight .gt-col { justify-content: center; }
+        .tight .gt-later { display: flex; gap: 8px; padding: 4px 8px; line-height: 1.15; }
+        .tight .gt-item { flex: 1 1 0; gap: 6px; }
+        .tight .gt-mini { width: 22px; }
 
         /* Feste Höhe: die Tonnen füllen den übrigen Platz */
         .layout-fixed .gt-col .gt-pic, .layout-fixed.tall .gt-hero .gt-pic {

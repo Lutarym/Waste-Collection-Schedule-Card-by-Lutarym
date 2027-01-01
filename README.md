@@ -8,7 +8,7 @@ Lovelace-Karte für die Integration **Waste Collection Schedule**. Sie zeigt gro
 - Sind mehrere Tonnen am selben Tag fällig, bekommt jede ein eigenes Farbfeld, und oben steht die Anzahl.
 - Spätere Termine stehen klein darunter.
 
-**Version: 2.10.0**
+**Version: 2.10.1**
 
 ## Installation über HACS
 
@@ -76,6 +76,7 @@ bins:
 
 | Version | Änderungen |
 |---|---|
+| 2.10.1 | Fehler behoben: Auf sehr flachen Karten bleibt die Tonne für morgen sichtbar |
 | 2.10.0 | Die Höhe ist frei einstellbar und der Inhalt skaliert mit, breite Ansicht, neue Option `height` |
 | 2.9.0 | Der Sensor darf statt des Datums auch die Tage bis zur Abholung liefern |
 | 2.8.0 | „Glaskarte“ und „Mann mit Tonnen“ entfernt. Die Optionen `style` und `title` entfallen und werden ignoriert, wenn sie noch eingetragen sind |
