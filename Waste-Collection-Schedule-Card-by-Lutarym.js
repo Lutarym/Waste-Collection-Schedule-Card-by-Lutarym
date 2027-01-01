@@ -6,6 +6,7 @@
  * Sind mehrere Tonnen am selben Tag fällig, bekommt jede ein eigenes Farbfeld.
  * Spätere Termine stehen klein darunter.
  *
+ * Version 2.9.0: Der Sensor darf statt des Datums auch die Tage bis zur Abholung liefern.
  * Version 2.8.0: Darstellungen "Glaskarte" und "Mann mit Tonnen" entfernt, Optionen style und title entfallen.
  * Version 2.7.0: Neue Darstellung "Große Tonne" als Standard, Option put_out (Vorabend oder morgens).
  * Version 2.6.1: Comic-Szene ohne Sprechblasen, die Farbe der Tonne zeigt die Abholung.
@@ -33,7 +34,7 @@
 
 const CARD_TAG = "lutarym-waste-collection-card";
 const EDITOR_TAG = "lutarym-waste-collection-card-editor";
-const CARD_VERSION = "2.8.0";
+const CARD_VERSION = "2.9.0";
 
 const DATE_PATTERN = /(\d{1,2})\.(\d{1,2})\.(\d{4})/;
 
@@ -62,11 +63,21 @@ const DEFAULT_CONFIG = {
   bins: [],
 };
 
+// Liest den Abholtag aus dem Zustand des Sensors. Möglich sind ein Datum (TT.MM.JJJJ oder JJJJ-MM-TT)
+// oder die Tage bis zur Abholung ("1", "in 5 Tagen", "heute", "morgen", "übermorgen").
 function parseCollectionDate(state) {
-  if (!state) return null;
-  const match = String(state).match(DATE_PATTERN);
-  if (!match) return null;
-  return new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1]));
+  if (state === null || state === undefined) return null;
+  const text = String(state).trim().toLowerCase();
+  let match = text.match(DATE_PATTERN);
+  if (match) return new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1]));
+  match = text.match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (match) return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  match = text.match(/^(-?\d+)(?:[.,]0+)?$/) || text.match(/(-?\d+)\s*(?:tag|day)/);
+  if (match) return dateInDays(Number(match[1]));
+  if (/übermorgen/.test(text)) return dateInDays(2);
+  if (/morgen|tomorrow/.test(text)) return dateInDays(1);
+  if (/heute|today/.test(text)) return dateInDays(0);
+  return null;
 }
 
 function daysUntil(date) {
@@ -75,7 +86,7 @@ function daysUntil(date) {
   return Math.round((date - today) / 86400000);
 }
 
-function demoDate(offset) {
+function dateInDays(offset) {
   const date = new Date();
   date.setHours(0, 0, 0, 0);
   date.setDate(date.getDate() + offset);
@@ -356,7 +367,7 @@ class LutarymWasteCollectionCard extends HTMLElement {
       let days = null;
       if (cfg.demo) {
         const offset = DEMO_OFFSETS[index % DEMO_OFFSETS.length];
-        date = demoDate(offset);
+        date = dateInDays(offset);
         days = offset;
       } else if (stateObj) {
         date = parseCollectionDate(stateObj.state);
